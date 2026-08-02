@@ -11,15 +11,15 @@ blueprint:
           multiple: false
           reorder: false
     notify_services:
-      name: Notify service(s)
-      description: One or more notify services, e.g., notify.notify, notify.mobile_app_<phone1>,
-        notify.mobile_app_<phone2>. Each will receive the notification.
-      default:
-      - notify.notify
+      name: Notify device(s)
+      description: One or more notify entities (e.g., notify.mobile_app_phone1,
+        notify.mobile_app_phone2). Each will receive the notification.
       selector:
-        text:
+        entity:
           multiple: true
-          multiline: false
+          reorder: false
+          filter:
+            domain: notify
     enable_mobile:
       name: Enable mobile push notifications
       description: Send push notifications via the selected notify service(s).
@@ -60,7 +60,6 @@ blueprint:
         text:
           multiline: true
           multiple: false
-  source_url: https://gist.githubusercontent.com/schiberis/022c6ca8308580e9577e50670dc08d6b/raw/87f5fcd4c3e79bc52cf956494fd16acab5c34ad7/ha_water_leak_alarm.yaml
 mode: restart
 max_exceeded: silent
 trigger:
@@ -98,7 +97,9 @@ action:
       - repeat:
           for_each: '{{ ns_list }}'
           sequence:
-          - service: '{{ repeat.item }}'
+          - action: notify.send_message
+            target:
+              entity_id: '{{ repeat.item }}'
             data:
               title: '{{ v_wet_title }}'
               message: '{{ v_wet_message }}'
@@ -122,7 +123,9 @@ action:
       - repeat:
           for_each: '{{ ns_list }}'
           sequence:
-          - service: '{{ repeat.item }}'
+          - action: notify.send_message
+            target:
+              entity_id: '{{ repeat.item }}'
             data:
               title: '{{ v_clear_title }}'
               message: '{{ v_clear_message }}'
