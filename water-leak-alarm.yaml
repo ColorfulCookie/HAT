@@ -1,7 +1,6 @@
 blueprint:
   name: Water Leak Alarm
-  description: 'Sends mobile push and/or HA UI persistent notifications with minimal
-    controls. Supports multiple notification devices/services. Based on https://gist.githubusercontent.com/schiberis/022c6ca8308580e9577e50670dc08d6b/raw/87f5fcd4c3e79bc52cf956494fd16acab5c34ad7/ha_water_leak_alarm.yaml
+  description: 'Sends mobile push and/or HA UI persistent notifications with minimal controls. Supports multiple notification devices/services. Based on https://gist.githubusercontent.com/schiberis/022c6ca8308580e9577e50670dc08d6b/raw/87f5fcd4c3e79bc52cf956494fd16acab5c34ad7/ha_water_leak_alarm.yaml'
   domain: automation
   input:
     leak_sensor:
@@ -42,10 +41,7 @@ blueprint:
           multiline: false
     wet_message:
       name: Leak detected – message
-      default: 'Leak detected by {{ state_attr(leak_entity, ''friendly_name'') or
-        leak_entity }} at {{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}.
-
-        '
+      default: 'Leak detected by {{ state_attr(leak_entity, ''friendly_name'') or leak_entity }} at {{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}.'
       selector:
         text:
           multiline: true
@@ -59,10 +55,7 @@ blueprint:
           multiline: false
     clear_message:
       name: Leak cleared – message
-      default: 'Leak cleared for {{ state_attr(leak_entity, ''friendly_name'') or
-        leak_entity }} at {{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}.
-
-        '
+      default: 'Leak cleared for {{ state_attr(leak_entity, ''friendly_name'') or leak_entity }} at {{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}.'
       selector:
         text:
           multiline: true
