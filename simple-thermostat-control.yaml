@@ -25,7 +25,7 @@ blueprint:
           multiple: false
     comfort_temperature:
       name: Comfort Temperature
-      description: Input number helper to set the comfort temperature.
+      description: Input number helper to set the temperature schedule is on.
       default:
       selector:
         entity:
@@ -36,6 +36,16 @@ blueprint:
     away_temperature:
       name: Away Temperature
       description: Input number helper to set the away temperature.
+      default:
+      selector:
+        entity:
+          filter:
+          - domain:
+            - input_number
+          multiple: false
+    off_temperature:
+      name: Off Temperature
+      description: Input number helper to set the temperature when the schedule is off.
       default:
       selector:
         entity:
@@ -82,6 +92,7 @@ blueprint:
           - domain:
             - input_boolean
           multiple: false
+  source_url: https://github.com/ColorfulCookie/HAT/blob/main/simple-thermostat-control.yaml
 trigger:
 - platform: homeassistant
   event: start
@@ -121,11 +132,15 @@ trigger:
 - platform: state
   entity_id: !input away_temperature
   id: away-temperature-update
+- platform: state
+  entity_id: !input off_temperature
+  id: off-temperature-update
 variables:
   thermostat: !input thermostat
   schedule: !input schedule
   comfort_temperature: !input comfort_temperature
   away_temperature: !input away_temperature
+  off_temperature: !input off_temperature
   person: !input person
   zone_occupied: !input zone_occupied
   zone: !input zone
@@ -143,7 +158,9 @@ variables:
     {% set ns = namespace(tmp=zone_occupied) %}
   {% endif %}
   {{ ns.tmp }}"
+
 condition:
+
 action:
 - if:
   - condition: trigger
@@ -151,9 +168,16 @@ action:
   then:
   - delay:
       seconds: 30
+- if:
+  - condition: trigger
+    id: person-enter
+  then:
+  - delay:
+      seconds: 60
 - variables:
     comfort_temperature: !input comfort_temperature
     away_temperature: !input away_temperature
+    off_temperature: !input off_temperature
 - choose:
   - conditions:
     - condition: trigger
@@ -162,116 +186,38 @@ action:
     - service: climate.turn_off
       target:
         entity_id: !input thermostat
-  - conditions:
-    - condition: trigger
-      id: schedule-on
-    sequence:
-    - if:
-      - condition: template
-        value_template: '{{ zone_occupation == ''off'' }}'
-      then:
-      - service: climate.set_temperature
-        target:
-          entity_id: !input thermostat
-        data:
-          temperature: '{{ states[away_temperature].state | float }}'
-          hvac_mode: heat
-    - if:
-      - condition: template
-        value_template: '{{ zone_occupation == ''on'' }}'
-      then:
-      - service: climate.set_temperature
-        target:
-          entity_id: !input thermostat
-        data:
-          temperature: '{{ states[comfort_temperature].state | float }}'
-          hvac_mode: heat
-  - conditions:
-    - condition: trigger
-      id: schedule-off
-    sequence:
-    - service: climate.turn_off
-      target:
-        entity_id: !input thermostat
-  - conditions:
-    - condition: trigger
-      id: person-enter
+  default:
+  - if:
     - condition: state
       entity_id: !input schedule
-      state: 'on'
-    sequence:
+      state: 'off'
+    - condition: or
+      conditions:
+      - condition: zone
+        entity_id: !input person
+        zone: !input zone
+      - condition: template
+        value_template: '{{ zone_occupation == ''on'' or zone_occupation == True }}'
+    then:
     - service: climate.set_temperature
       target:
         entity_id: !input thermostat
       data:
-        temperature: '{{ states[comfort_temperature].state | float }}'
+        temperature: '{{ states[off_temperature].state | float }}'
         hvac_mode: heat
-  - conditions:
-    - condition: trigger
-      id: person-enter
+  - if:
     - condition: state
       entity_id: !input schedule
       state: 'off'
-    sequence:
-    - service: climate.turn_off
-      target:
-        entity_id: !input thermostat
-  - conditions:
-    - condition: trigger
-      id: person-leave
     - condition: template
-      value_template: '{{ zone_occupation == ''off'' }}'
-    - condition: state
-      entity_id: !input schedule
-      state: 'on'
-    sequence:
+      value_template: '{{ zone_occupation == ''off'' or zone_occupation == False }}'
+    then:
     - service: climate.set_temperature
       target:
         entity_id: !input thermostat
       data:
         temperature: '{{ states[away_temperature].state | float }}'
         hvac_mode: heat
-  - conditions:
-    - condition: trigger
-      id: person-leave
-    - condition: template
-      value_template: '{{ zone_occupation == ''on'' }}'
-    - condition: state
-      entity_id: !input schedule
-      state: 'on'
-    sequence:
-    - service: climate.set_temperature
-      target:
-        entity_id: !input thermostat
-      data:
-        temperature: '{{ states[comfort_temperature].state | float }}'
-        hvac_mode: heat
-  - conditions:
-    - condition: trigger
-      id: person-leave
-    - condition: state
-      entity_id: !input schedule
-      state: 'off'
-    sequence:
-    - service: climate.turn_off
-      target:
-        entity_id: !input thermostat
-  - conditions:
-    - condition: trigger
-      id: hat-start
-    sequence:
-    - delay:
-        seconds: 30
-    - service: automation.reload
-  default:
-  - if:
-    - condition: state
-      entity_id: !input schedule
-      state: 'off'
-    then:
-    - service: climate.turn_off
-      target:
-        entity_id: !input thermostat
   - if:
     - condition: zone
       entity_id: !input person
@@ -293,7 +239,7 @@ action:
         entity_id: !input person
         zone: !input zone
     - condition: template
-      value_template: '{{ zone_occupation == ''on'' }}'
+      value_template: '{{ zone_occupation == ''on'' or zone_occupation == True }}'
     - condition: state
       entity_id: !input schedule
       state: 'on'
@@ -311,7 +257,7 @@ action:
         entity_id: !input person
         zone: !input zone
     - condition: template
-      value_template: '{{ zone_occupation == ''off'' }}'
+      value_template: '{{ zone_occupation == ''off'' or zone_occupation == False }}'
     - condition: state
       entity_id: !input schedule
       state: 'on'
